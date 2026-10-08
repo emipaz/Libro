@@ -11,11 +11,7 @@ Son cinco promesas distintas sobre el mismo tema, y este capítulo las paga toda
 Todo empieza con una línea que escribiste mil veces sin mirar. Abrimos un archivo:
 
 ```python
-from pathlib import Path
-
-BASE = Path("datos")
-BASE.mkdir(exist_ok=True)
-ruta = BASE / "notas.txt"
+ruta = "notas.txt"
 
 with open(ruta, "w", encoding="utf-8") as f:
     f.write("primera linea del cuaderno\nsegunda linea del cuaderno\ntercera linea del cuaderno\n")
@@ -30,7 +26,7 @@ with open(ruta, encoding="utf-8") as f:
     print(f.tell())                                          # 0
     print(repr(f.read(7)))                                   # 'primera'
     print(f.tell())                                          # 7
-    print(f.name)                                            # datos\notas.txt
+    print(f.name)                                            # notas.txt
     print(f.mode)                                            # r
     print(f.closed)                                          # False
 print(f.closed)                                              # True
@@ -62,16 +58,16 @@ La cuarta es `f.name` y `f.mode`: el objeto se acuerda de dónde lo abriste y co
 `open()` necesita un permiso. Se lo pedís con el **modo**, y el modo decide tres cosas: si podés leer, si podés escribir, y **qué le pasa a lo que ya estaba adentro**. Esa última es la peligrosa.
 
 ```python
-from pathlib import Path
-
-prueba = Path("datos/borrador.txt")
+prueba = "borrador.txt"
 with open(prueba, "w", encoding="utf-8") as f:
     f.write("contenido viejo\n")
-print(prueba.read_text(encoding="utf-8"))                     # contenido viejo
+with open(prueba, encoding="utf-8") as f:
+    print(f.read())                                          # contenido viejo
 
 with open(prueba, "w", encoding="utf-8") as f:
     f.write("contenido nuevo\n")
-print(prueba.read_text(encoding="utf-8"))                     # contenido nuevo
+with open(prueba, encoding="utf-8") as f:
+    print(f.read())                                          # contenido nuevo
 ```
 
 Fijate lo que pasó entre las dos escrituras: **"contenido viejo" desapareció**. No se movió, no se copió, se **evaporó**. El modo `w` no significa "escribir": significa "**vaciar y escribir**". Trunca el archivo a cero en el instante de abrirlo, antes de que escribas un solo byte. Si el `write` de la segunda línea hubiera fallado — disco lleno, excepción a mitad de camino— ya habías perdido la primera versión igual.
@@ -93,7 +89,8 @@ Y el quinto, el más usado del día a día, no trunca nada:
 ```python
 with open(prueba, "a", encoding="utf-8") as f:
     f.write("linea agregada\n")
-print(prueba.read_text(encoding="utf-8"))                     # contenido nuevo
+with open(prueba, encoding="utf-8") as f:
+    print(f.read())                                          # contenido nuevo
                                                              # linea agregada
 ```
 
@@ -131,13 +128,14 @@ Un `FileNotFoundError` con `errno` 17 es un archivo que **ya estaba**; con `errn
 Acá está la primera decisión de fondo, y no tiene nada que ver con los modos. `open()` puede devolverte dos tipos de objeto distintos según le pidas **texto** o **binario**, y la diferencia no es de estilo: es de tipo de dato.
 
 ```python
-texto = Path("datos/notas.txt")
+texto = "notas.txt"
 with open(texto, encoding="utf-8") as f:
     print(type(f).__name__)                                  # TextIOWrapper
     print(type(f.read()))                                    # <class 'str'>
 
-numeros = Path("datos/numeros.bin")
-numeros.write_bytes(bytes([2, 3, 5, 7, 11]))
+numeros = "numeros.bin"
+with open(numeros, "wb") as f:
+    f.write(bytes([2, 3, 5, 7, 11]))
 with open(numeros, "rb") as f:
     print(type(f).__name__)                                  # BufferedReader
     print(type(f.read()))                                    # <class 'bytes'>
@@ -148,8 +146,9 @@ Dos clases distintas: `TextIOWrapper` y `BufferedReader`. Y dos tipos distintos 
 Probemos que el binario no interpreta nada. Tomemos los primeros 8 bytes de un archivo de imagen:
 
 ```python
-imagen = Path("datos/disfraz.png")
-imagen.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 20)
+imagen = "disfraz.png"
+with open(imagen, "wb") as f:
+    f.write(b"\x89PNG\r\n\x1a\n" + b"\x00" * 20)
 with open(imagen, "rb") as f:
     cabecera = f.read(8)
     print(cabecera)                                          # b'\x89PNG\r\n\x1a\n'
@@ -167,11 +166,13 @@ Y prestá atención a `cabecera`: `b'\x89PNG\r\n\x1a\n'`. Ahí hay un `\r\n` en 
 Volvamos a la promesa del capítulo 3, que ahora sí podemos pagar inteira. Tomemos una frase con todo lo que le complica la vida a una computadora:
 
 ```python
-acentos = Path("datos/acentos.txt")
+acentos = "acentos.txt"
 frase = "La Camila pidió jalapeños: Ñandú, pingüino, ñoño"
-acentos.write_text(frase + "\n", encoding="utf-8")
+with open(acentos, "w", encoding="utf-8") as f:
+    f.write(frase + "\n")
 
-bruto = acentos.read_bytes()
+with open(acentos, "rb") as f:
+    bruto = f.read()
 print(len(bruto), len(frase))                                # 57 48
 print(bruto[bruto.index(b"\xc3\xb1"):bruto.index(b"\xc3\xb1") + 2])  # b'\xc3\xb1'
 ```
@@ -181,10 +182,12 @@ Ochenta y siete caracteres de la frase, pero **48** en el archivo. Y la `ñ` no 
 Ahora el desastre. Leamos el mismo archivo con la codificación **equivocada**:
 
 ```python
-print(acentos.read_text(encoding="utf-8").strip())
+with open(acentos, encoding="utf-8") as f:
+    print(f.read().strip())
 # La Camila pidió jalapeños: Ñandú, pingüino, ñoño
 
-print(acentos.read_text(encoding="latin-1").strip())
+with open(acentos, encoding="latin-1") as f:
+    print(f.read().strip())
 # La Camila pidiÃ³ jalapeÃ±os: ÃandÃº, pingÃ¼ino, Ã±oÃ±o
 ```
 
@@ -194,7 +197,8 @@ Y si la codificación que elegís no puede representar lo que hay, no hay explic
 
 ```python
 try:
-    acentos.read_text(encoding="ascii")
+    with open(acentos, encoding="ascii") as f:
+        f.read()
 except UnicodeDecodeError as error:
     print(type(error).__name__, error.reason, error.start)
 # UnicodeDecodeError ordinal not in range(128) 14
@@ -217,8 +221,11 @@ except UnicodeDecodeError as error:
 Y un detalle más, que aparece solo cuando mirás los bytes en crudo. ¿Qué pasó con el `\n` que escribimos?
 
 ```python
-acentos.write_text(frase + "\n", encoding="utf-8")
-print(acentos.read_bytes()[-3:])                             # b'o\r\n'
+with open(acentos, "w", encoding="utf-8") as f:
+    f.write(frase + "\n")
+with open(acentos, "rb") as f:
+    f.seek(-3, 2)
+    print(f.read())                                          # b'o\r\n'
 ```
 
 En disco no hay `\n`. Hay **`\r\n`**. En modo texto, Python no copia tu `\n` tal cual: lo **traduce** al separador de líneas de tu sistema, que en Windows es `\r\n` (retorno de carro + salto de línea) y en Linux es `\n`. Es un detalle de compatibilidad de los años 80, todavía activo.
@@ -226,8 +233,11 @@ En disco no hay `\n`. Hay **`\r\n`**. En modo texto, Python no copia tu `\n` tal
 Y se puede desactivar, que a veces es justo lo que querés:
 
 ```python
-acentos.write_text(frase + "\n", encoding="utf-8", newline="\n")
-print(acentos.read_bytes()[-3:])                             # b'\xb1o\n'
+with open(acentos, "w", encoding="utf-8", newline="\n") as f:
+    f.write(frase + "\n")
+with open(acentos, "rb") as f:
+    f.seek(-3, 2)
+    print(f.read())                                          # b'\xb1o\n'
 ```
 
 Con `newline="\n"` el archivo tiene exactamente lo que le pediste, en cualquier sistema. Guardá este parámetro: la sección 10 lo necesita urgente.
@@ -239,7 +249,7 @@ Con `newline="\n"` el archivo tiene exactamente lo que le pediste, en cualquier 
 Volvamos un momento a la cinta de la sección 1, porque merece su propio espacio. El archivo es una secuencia de bytes con **una posición de lectura actual**. `tell()` te la da; `seek()` la mueve. Y hay dos flavors de `seek` que conviene tener claros.
 
 ```python
-ruta = Path("datos/notas.txt")
+ruta = "notas.txt"
 with open(ruta, encoding="utf-8") as f:
     print(f.tell())                                          # 0
     f.read(7)                       # lee 'primera', el cursor queda en 7
@@ -277,12 +287,14 @@ with open(ruta, encoding="utf-8") as f:
 Acá se junta todo lo anterior. Vamos a leer un archivo de verdad, de 100.000 líneas, de las tres formas que existen, y a medir qué pasa:
 
 ```python
-grande = Path("datos/grande.txt")
+grande = "grande.txt"
 with open(grande, "w", encoding="utf-8") as f:
     for i in range(100000):
         f.write(f"linea {i:06d} con un poco de texto para que pese algo\n")
 
-print(grande.stat().st_size)                                 # 5400000
+with open(grande, "rb") as f:
+    f.seek(0, 2)
+    print(f.tell())                                          # 5400000
 ```
 
 5.400.000 bytes en disco. Ahora las tres lecturas, midiendo **memoria**:
@@ -326,6 +338,10 @@ Y ahora, la sorpresa honesta: el tiempo es prácticamente el mismo.
 ```python
 import timeit
 
+def lee_todo():
+    with open(grande, encoding="utf-8") as f:
+        return f.read()
+
 def recorre():
     total = 0
     with open(grande, encoding="utf-8") as f:
@@ -333,9 +349,9 @@ def recorre():
             total += len(linea)
     return total
 
-print(f"{min(timeit.repeat(lambda: grande.read_text(encoding='utf-8'), number=1, repeat=3)):.4f}")
+print(f"{min(timeit.repeat(lee_todo, number=1, repeat=3)):.4f}")
 # 0.0101
-print(f"{min(timeit.repeat(lambda: grande.read_text(encoding='utf-8').splitlines(True), number=1, repeat=3)):.4f}")
+print(f"{min(timeit.repeat(lambda: lee_todo().splitlines(True), number=1, repeat=3)):.4f}")
 # 0.0198
 print(f"{min(timeit.repeat(recorre, number=1, repeat=3)):.4f}")
 # 0.0196
@@ -377,9 +393,11 @@ La tabla entera de "consumidores de iterables" del capítulo 13, ahora con un ar
 
 ## 7. `Path`: la anatomía de una ruta
 
-Hasta acá escribimos `open("datos/notas.txt")` a pelo, con la barra pegada. Funciona, pero es frágil: no podés preguntar "¿esto es una carpeta?", ni cambiarle la extensión, ni saber cuántas partes tiene. Para todo eso, y para todo lo que viene, existe `Path`, que ya conociste de pasada en el capítulo 2 —el único lugar del libro donde aparecía, en un ejemplo de `.gitignore`, sin explicación—. Hoy se explica. `Path` es un objeto que **representa una ruta**, y una ruta no es un string: es una estructura con partes que podés interrogar.
+Hasta acá usamos `open()` con nombres de archivo escritos como cadenas, por ejemplo `open("notas.txt")`. Funciona, pero la cadena solo guarda el texto de la ruta: no podés preguntarle directamente "¿esto es una carpeta?", cambiarle la extensión ni saber cuántas partes tiene. Para trabajar con esas partes existe `Path`, que ya conociste de pasada en el capítulo 2 —el único lugar del libro donde aparecía, en un ejemplo de `.gitignore`, sin explicación—. Ahora sí lo vamos a explicar. `Path` es un objeto que **representa una ruta** como una estructura que podés interrogar, en lugar de tratarla solo como texto.
 
 ```python
+from pathlib import Path
+
 p = Path("datos/informes/2024/reporte.pdf")
 print(p.as_posix())                                          # datos/informes/2024/reporte.pdf
 print(p.name)                                                # reporte.pdf
