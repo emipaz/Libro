@@ -236,7 +236,7 @@ Y se puede desactivar, que a veces es justo lo que querés:
 with open(acentos, "w", encoding="utf-8", newline="\n") as f:
     f.write(frase + "\n")
 with open(acentos, "rb") as f:
-    f.seek(-3, 2)
+    f.seek(-3, 2)  # -3 bytes desde el final: vuelve al inicio de los últimos 3 bytes
     print(f.read())                                          # b'\xb1o\n'
 ```
 
@@ -246,7 +246,7 @@ Con `newline="\n"` el archivo tiene exactamente lo que le pediste, en cualquier 
 
 ## 5. El cursor: `tell()` y `seek()`, y por qué importan
 
-Volvamos un momento a la cinta de la sección 1, porque merece su propio espacio. El archivo es una secuencia de bytes con **una posición de lectura actual**. `tell()` te la da; `seek()` la mueve. Y hay dos flavors de `seek` que conviene tener claros.
+Volvamos un momento a la cinta de la sección 1, porque merece su propio espacio. El archivo es una secuencia de bytes con **una posición de lectura actual**. `tell()` te la da; `seek()` la mueve. Su forma general es `f.seek(offset, whence=0)`: `offset` indica cuánto moverse y `whence` indica **desde dónde** contar ese desplazamiento.
 
 ```python
 ruta = "notas.txt"
@@ -258,13 +258,23 @@ with open(ruta, encoding="utf-8") as f:
     print(f.tell())                                          # 0
     f.read(7)
     print(f.tell())                                          # 7
-    f.seek(0, 2)                    # 0 = desde el principio, 2 = desde el final
+    f.seek(0, 2)                    # whence=2: offset 0 desde el final; queda al final
     print(f.tell())                                          # 84
 ```
 
-El segundo argumento de `seek()` es la **referencia**: `0` desde el principio, `1` desde la posición actual, `2` desde el final. Sirve para el caso clásico de "necesito leer los últimos bytes del archivo", que con `seek(0, 2)` + `seek(-100, 0)` es un par de líneas y no un problema.
+`whence` puede ser `0` (`os.SEEK_SET`, desde el principio), `1` (`os.SEEK_CUR`, desde la posición actual) o `2` (`os.SEEK_END`, desde el final). Si se omite, vale `0`. Por ejemplo, `seek(7)` y `seek(7, 0)` van a la posición 7 desde el principio; `seek(0, 2)` va al final.
 
-Y prestá atención al número que salió: **84**. El archivo tiene **81** caracteres. ¿Por qué 84? Porque `tell()` no cuenta caracteres: en un archivo de **texto** cuenta **bytes**, y el archivo tiene `\r\n` en vez de `\n` (sección 4). Son tres saltos de línea, tres `\r` de más, tres bytes de más: 81 + 3 = 84. En una máquina que no traduce saltos de línea, el mismo archivo da 81.
+En modo binario (`"rb"`), el `offset` se mide en **bytes**. Un offset negativo cuenta hacia atrás desde la referencia, así que `seek(-10, 2)` significa "ubicate 10 bytes antes del final". Desde ahí, `read()` devuelve esos últimos 10 bytes:
+
+```python
+with open(acentos, "rb") as f:
+    f.seek(-10, 2)  # offset=-10; whence=2 (SEEK_END): 10 bytes antes del final
+    print(f.read()) # lee desde ahí hasta el final: los últimos 10 bytes
+```
+
+En archivos de texto, en cambio, no interpretes el offset como una cantidad de bytes o caracteres: `tell()` devuelve una posición opaca que se puede devolver a `seek()`. Además, las búsquedas relativas como `seek(-10, 2)` están pensadas para archivos binarios.
+
+Y prestá atención al número que salió: **84**. En esta máquina, el texto tiene **81** caracteres y ocupa 84 bytes en disco: los tres saltos de línea se guardaron como `\r\n` en vez de `\n` (sección 4), así que hay tres bytes extra. Pero no concluyas que `tell()` siempre cuenta bytes en modo texto: ese valor es una posición opaca que Python garantiza que podés devolver a `seek()`. En una máquina que guarda los saltos como `\n`, acá daría 81.
 
 > **Dato clave:** el número que devuelve `tell()` sobre un archivo de texto es un **número opaco**: la documentación de Python te promete que podés guardarlo y devolvérselo a `seek()`, y nada más. No lo trates como "la cantidad de caracteres leídos", porque no lo es. Si lo que querés es contar caracteres, contalos vos con `len()`; si lo que querés es **recordar dónde estabas**, `tell()` es exactamente eso. Y curiosamente, el mismo `tell()` sobre un archivo **binario** sí es un índice de bytes limpio, porque ahí no hay traducción que hacer.
 
@@ -321,17 +331,17 @@ Y el resultado es el que ninguna intuición te prepara:
 
 | Estrategia | Qué trae a la memoria | Bytes de memoria |
 |---|---|---|
-| `f.read()` | una `str` gigante | **5.300.049** |
-| `f.readlines()` | una lista de 100.000 `str` | **11.000.984** |
+| `f.read()` | una `str` gigante | **5.300.041** |
+| `f.readlines()` | una lista de 100.000 `str` | **10.200.984** |
 | `for linea in f:` | nada, una línea a la vez | **~0** |
 
 `readlines()` usa **el doble** de memoria que `read()`, para traer exactamente lo mismo. ¿Por qué? Porque una lista de 100.000 cadenas tiene 100.000 objetos, y cada objeto `str` tiene su propio encabezado:
 
 ```python
-print(sys.getsizeof(lineas[0]))                              # 102
+print(sys.getsizeof(lineas[0]))                              # 94
 ```
 
-Una cadena de 53 caracteres ocupa **102 bytes**. Los 53 son los letras; los otros 49 son la etiqueta que Python le pega a cada objeto para saber qué es, cuánto mide y cuántas referencias tiene. Pagás esos 49 bytes **100.000 veces**.
+Una cadena de 53 caracteres ocupa **94 bytes**. Los 53 son los letras; los otros 41 son la etiqueta que Python le pega a cada objeto para saber qué es, cuánto mide y cuántas referencias tiene. Pagás esos 49 bytes **100.000 veces**.
 
 Y ahora, la sorpresa honesta: el tiempo es prácticamente el mismo.
 
@@ -597,6 +607,10 @@ Acá hay un archivo que no es texto libre: es **estructurado**. Filas y columnas
 
 ```python
 inventario = Path("datos/facturas/inventario.csv")
+
+# está bien crear directorios intermedios si no existen, y no da error si ya existe
+inventario.parent.mkdir(parents=True, exist_ok=True)
+
 inventario.write_text(
     "cliente,email,monto\n"
     "Acero SRL,compras@acero.com,15200.50\n"
