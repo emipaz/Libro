@@ -159,7 +159,7 @@ str 8080
 TypeError : can only concatenate str (not "int") to str
 ```
 
-Un `TypeError` en una línea de configuración. El archivo dice `puerto = 8080`, que *parece* un número, y Python te lo entrega como las cinco letras `8`, `0`, `8`, `0`, `0`. La diferencia entre "el archivo contiene el número 8080" y "el archivo contiene el texto 8080" es invisible a simple vista y estalla en el momento de la suma.
+Un `TypeError` en una línea de configuración. El archivo dice `puerto = 8080`, que *parece* un número, y Python te lo entrega como las cuatro caracteres `8`, `0`, `8`, `0`. La diferencia entre "el archivo contiene el número 8080" y "el archivo contiene el texto 8080" es invisible a simple vista y estalla en el momento de la suma.
 
 `configparser` lo sabe, y por eso tiene una familia de funciones que sí convierten: `getint`, `getfloat` y `getboolean`. Es la respuesta directa a ese defecto, y es la razón por la que vas a ver `getint` en todo el código de configuración que se precie. Lo que sigue es lo que estas tres funciones aceptan:
 

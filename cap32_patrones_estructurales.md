@@ -48,9 +48,19 @@ Poné una pieza intermedia: el **adaptador** (*adapter*), una clase que implemen
 
 ### Ejemplo: dos impresoras con nombres distintos
 
-Primero, las clases tal como están: el cliente con su interfaz esperada, la impresora vieja que encaja y la nueva que no.
+Primero, el contrato que el cliente espera —escrito con `Protocol`, la herramienta del capítulo 30 para las clases que no podés modificar— y las clases tal como están: la impresora vieja que encaja y la nueva que no.
 
 ```python
+from typing import Protocol, runtime_checkable
+
+
+@runtime_checkable
+class Impresora(Protocol):
+    """El contrato que el cliente espera: imprimir(texto)."""
+
+    def imprimir(self, texto: str) -> None: ...
+
+
 class ImpresoraVieja:
     def imprimir(self, texto):
         print(f"Impresora vieja: {texto}")
@@ -62,7 +72,7 @@ class NuevaImpresora:
 
 
 class Cliente:
-    def __init__(self, impresora):
+    def __init__(self, impresora: Impresora):
         self.impresora = impresora
 
     def imprimir_documento(self, texto):
@@ -97,13 +107,30 @@ Impresora vieja: Informe trimestral
 Impresora nueva: Informe trimestral
 ```
 
-Fijate que la clase `Cliente` **no cambió en una sola línea**: recibe un objeto con un método `imprimir()` y punto. En Python eso es posible gracias a la prueba del pato (*duck typing*) — el cliente nunca preguntó de qué clase es el objeto, solo qué método tiene. El adaptador cumple ese contrato traduciendo la llamada.
+Y la prueba de que el contrato se cumple por forma, no por herencia:
+
+```python
+print(isinstance(ImpresoraVieja(), Impresora))                      # True
+print(isinstance(NuevaImpresora(), Impresora))                      # False
+print(isinstance(AdaptadorImpresora(NuevaImpresora()), Impresora))  # True
+```
+
+**Salida:**
+```text
+True
+False
+True
+```
+
+Fijate que la clase `Cliente` **no cambió su comportamiento**: sigue recibiendo un objeto con un método `imprimir()` y punto. En Python eso es posible gracias a la prueba del pato (*duck typing*) — el cliente nunca preguntó de qué clase es el objeto, solo qué método tiene. El adaptador cumple ese contrato traduciendo la llamada. Y el `Protocol` lo deja escrito: `Cliente` declara que espera un `Impresora`, y tanto la vieja como el adaptador lo cumplen sin heredar.
+
+`NuevaImpresora` no cumple el `Protocol` porque su método se llama `print_text`, no `imprimir`; el adaptador es el que la hace encajar. Ahí está el valor de `Protocol` en este patrón: la clase ajena no puede heredar de tu contrato, pero el adaptador sí puede cumplirlo por forma. Ojo: `isinstance` solo mira que el método exista, no su firma; el type checker sí mira la firma.
 
 > **Dato clave:** El adaptador traduce **forma**, no **contenido**: el método se llama distinto, pero la tarea es exactamente la misma. Si la tarea cambia, ya no estás adaptando, estás inventando una clase nueva.
 
 ### Cuándo usarlo
 
-Usá *Adapter* cuando dependés de una clase que **no podés (o no debés) modificar** y tu cliente necesita hablarle con su propia interfaz: librerías de terceros, sistemas legados, formatos que usan nombres distintos para lo mismo. Cuando controlás las dos puntas, suele ser más barato alinear los nombres a mano que fabricar un adaptador.
+Usá *Adapter* cuando dependés de una clase que **no podés (o no debés) modificar** y tu cliente necesita hablarle con su propia interfaz: librerías de terceros, sistemas legados, formatos que usan nombres distintos para lo mismo. Cuando controlás las dos puntas, suele ser más barato alinear los nombres a mano que fabricar un adaptador. Cuando la clase viene de afuera, el `Protocol` del capítulo 30 es la forma natural de tipar el cliente sin obligarla a heredar.
 
 ## 3. Bridge (*Bridge*) — Puente
 

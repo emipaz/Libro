@@ -45,7 +45,81 @@ Los 23 patrones del *GoF* se dividen en **tres familias** (*categories*), según
 
 > **Dato clave:** Esta división no es rígida. Muchos patrones se complementan entre sí. Lo importante es entender **qué problema querés resolver**, no clasificar por obligación.
 
-## 5. Cuándo usar un patrón (y cuándo no)
+## 5. La interfaz que los patrones necesitan: `ABC` o `Protocol`
+
+Fijate un detalle que se repite en los cinco capítulos que vienen: en todos, el cliente le habla a un **contrato**, no a una clase concreta. El carrito no sabe si el descuento es fijo o porcentual; el control remoto no sabe si del otro lado hay una lámpara o una cafetera. Ese contrato es la **interfaz**, y es la pieza que hace que un patrón funcione.
+
+En la mayoría de los ejemplos la vas a ver escrita con `ABC` y `@abstractmethod`, la forma **nominal**: la clase declara que hereda del contrato y el runtime la obliga a cumplirlo. Pero Python tiene una segunda forma de escribir el mismo contrato, más rebelde y más moderna: **`Protocol`**. No es un patrón más de la lista; es la herramienta con la que se declara la interfaz que el patrón usa.
+
+### El mismo contrato, dos veces
+
+Empezá por la versión nominal, la que vas a encontrar en los ejemplos. Una estrategia de descuento, con su método `aplicar()`:
+
+```python
+from abc import ABC, abstractmethod
+
+
+class EstrategiaDescuento(ABC):
+    @abstractmethod
+    def aplicar(self, total: float) -> float:
+        """Devuelve el total con el descuento aplicado."""
+
+
+class DescuentoFijo(EstrategiaDescuento):
+    def aplicar(self, total: float) -> float:
+        return total - 10
+
+
+print(DescuentoFijo().aplicar(50))   # 40
+```
+
+Ahora el mismo contrato con `Protocol`. La diferencia salta a la vista: `DescuentoFijo` **no hereda de nada**, solo tiene el método con la forma correcta:
+
+```python
+from typing import Protocol
+
+
+class EstrategiaDescuento(Protocol):
+    def aplicar(self, total: float) -> float:
+        """Devuelve el total con el descuento aplicado."""
+
+
+class DescuentoFijo:
+    def aplicar(self, total: float) -> float:
+        return total - 10
+
+
+def total_con(estrategia: EstrategiaDescuento, total: float) -> float:
+    return estrategia.aplicar(total)
+
+
+print(total_con(DescuentoFijo(), 50))   # 40
+```
+
+Las dos versiones corren igual. La diferencia no está en el resultado, sino en **quién controla el cumplimiento**: en la primera, si una subclase se olvida de implementar `aplicar()`, el `TypeError` aparece al instanciarla; en la segunda, el aviso lo da el *type checker* (el verificador de tipos, capítulo 9), que acepta `DescuentoFijo` porque tiene la forma, herede o no.
+
+### Qué cambia y qué no
+
+| | `ABC` + `@abstractmethod` | `Protocol` |
+|---|---|---|
+| **Quién cumple** | quien hereda del contrato | quien tiene los métodos |
+| **Cuándo avisa** | al instanciar (`TypeError`) | al type checker |
+| **En runtime** | siempre | solo con `@runtime_checkable` |
+| **Clases ajenas** | no pueden cumplir sin heredar | cumplen por forma |
+| **Costo** | acopla a la jerarquía | no acopla, pero el runtime no obliga |
+
+> **Dato clave:** `Protocol` no reemplaza a `ABC` ni suma un patrón: es la otra forma de escribir la misma promesa. Elegí `ABC` cuando querés que el runtime te obligue; elegí `Protocol` cuando querés aceptar cualquier objeto que tenga la forma — sobre todo si la clase no es tuya.
+
+### Cuándo cada una
+
+- **`ABC`** es para los contratos que vos controlás y querés que el runtime haga cumplir. Es la forma de los ejemplos de esta parte: la nómina del capítulo 16, la fábrica del 31, el observador del 33.
+- **`Protocol`** es para las clases que no podés modificar —librerías de terceros, sistemas legados— o cuando querés desacoplar sin obligar a heredar. El caso perfecto es el **Adapter** del capítulo 32: la clase ajena no puede heredar de tu contrato, pero el adaptador sí puede cumplirlo por forma.
+
+Las dos expresan el mismo principio, el que la Banda de los Cuatro puso en el centro de todo: **programá contra la interfaz, no contra la implementación**. `ABC` lo hace por decreto; `Protocol`, por forma. El rebelde te deja elegir.
+
+> **Para curiosear:** la decisión completa entre duck typing, `ABC`, mixins y `Protocol` vive en el capítulo 16, sección 8. Acá alcanza con retener lo que la Parte X necesita: todo patrón tiene una interfaz, y esa interfaz se puede escribir de dos maneras.
+
+## 6. Cuándo usar un patrón (y cuándo no)
 
 Un patrón es una herramienta, no una regla para aplicar a toda costa. Lo mejor es usarlo cuando resuelve un problema real, no para "parecer más elegante".
 
@@ -64,7 +138,7 @@ Un patrón es una herramienta, no una regla para aplicar a toda costa. Lo mejor 
 
 > **Importante:** En Python, la sencillez pesa más que aplicar el patrón tal cual aparece en otros lenguajes. Lo que importa es el **principio** del patrón, no copiar su estructura al pie de la letra.
 
-## 6. Las semillas que ya sembramos
+## 7. Las semillas que ya sembramos
 
 Este capítulo no empieza desde cero. Ya dejaste dos semillas importantes para la Parte X:
 
@@ -73,7 +147,7 @@ Este capítulo no empieza desde cero. Ya dejaste dos semillas importantes para l
 
 A lo largo de los próximos capítulos vas a retomar esas semillas y darle forma explícita al lenguaje de los patrones.
 
-## 7. Resumen y conceptos clave
+## 8. Resumen y conceptos clave
 
 Los patrones de diseño son un **idioma de arquitectura**. No sirven para resolver cualquier cosa, pero sí para nombrar soluciones probadas cuando un problema se repite.
 
@@ -86,6 +160,8 @@ En pocas palabras: **un patrón te ahorra tener que reinventar la rueda y, sobre
 - [ ] Lo importante es el **principio** del patrón, no copiarlo al pie de la letra. En Python conviene priorizar la **sencillez**.
 - [ ] Usalos cuando resuelven un problema real. Evitalos cuando añaden complejidad innecesaria (*YAGNI*).
 - [ ] Ya tenés dos semillas para esta parte: **Factory Method** (cap29) y **Singleton** (`Unica`, cap13).
+- [ ] Todo patrón de la Parte X declara una **interfaz**; en Python podés escribirla con **`ABC`** (nominal, obliga en runtime) o **`Protocol`** (estructural, la chequea el type checker).
+- [ ] **`Protocol`** no es un patrón de la lista: es una herramienta de tipos que expresa el mismo contrato sin herencia.
 
 > **Dato clave:** Aprender patrones no es aprender recetas. Es aprender a **reconocer estructuras** y a ponerles un nombre para hablarlas con claridad.
 

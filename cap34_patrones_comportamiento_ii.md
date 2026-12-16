@@ -154,7 +154,113 @@ Registro: solicitud de tú procesada.
 
 > **Buenas prácticas:** Tú puedes hacer que la cadena sea opcionalmente dinámica (agregar o eliminar manejadores). Ten cuidado de evitar cadenas infinitas o sin un final claro.
 
-## 34.3 Visitor (visitante)
+## 34.3 Mediator (mediador)
+
+### Intención
+
+Tú necesitas centralizar la comunicación entre varios objetos para evitar que se hablen directamente entre todos. El patrón *Mediator* (mediador) permite reducir el acoplamiento (*coupling*, acoplamiento) haciendo que cada objeto solo conozca al mediador, no al resto.
+
+### Problema
+
+Imagina una sala de chat con varios usuarios. Si cada usuario tuviera que conocer la lista completa del resto para enviar un mensaje, cualquier cambio obligaría a actualizar a todos. Además, la lógica de quién debe recibir qué quedaría repartida por toda la aplicación. Con el tiempo, tendrías una verdadera telaraña de dependencias.
+
+### Solución
+
+Tú creas un objeto mediador que centraliza toda la comunicación. Los objetos que interactúan, conocidos como *colleagues* (colegas), solo se comunican con el mediador. Cuando uno necesita notificar a los demás, le pide al mediador que se encargue de distribuir ese mensaje. De esta forma, los colegas dejan de conocerse entre sí.
+
+> **Dato clave:** El mediador concentra la lógica de coordinación. Los colegas solo se preocupan de su propia tarea: enviar o recibir, pero nunca de decidir a quién avisar.
+
+> **Importante:** No confundir con *Observer* (*observador*). En *Observer*, un publicador avisa a sus suscriptores sin controlar la lógica entre ellos. En *Mediator*, el mediador decide **cómo** y **a quién** se distribuye cada comunicación, centralizando esa regla en un solo lugar.
+
+### Ejemplo en Python (ejecutable + salida)
+
+```python
+from abc import ABC, abstractmethod
+
+class MediadorChat(ABC):
+    @abstractmethod
+    def enviar_mensaje(self, mensaje: str, emisor: 'Usuario'):
+        pass
+    
+    @abstractmethod
+    def registrar_usuario(self, usuario: 'Usuario'):
+        pass
+
+
+class ChatConcreto(MediadorChat):
+    def __init__(self):
+        self.usuarios = []
+    
+    def registrar_usuario(self, usuario: 'Usuario'):
+        if usuario not in self.usuarios:
+            self.usuarios.append(usuario)
+            print(f"[SISTEMA] {usuario.nombre} se ha unido al chat.")
+    
+    def enviar_mensaje(self, mensaje: str, emisor: 'Usuario'):
+        for usuario in self.usuarios:
+            if usuario != emisor:
+                usuario.recibir(mensaje, emisor)
+
+
+class Usuario:
+    def __init__(self, nombre: str, mediador: MediadorChat):
+        self.nombre = nombre
+        self.mediador = mediador
+        self.mediador.registrar_usuario(self)
+    
+    def enviar(self, mensaje: str):
+        print(f"[{self.nombre}] envía: {mensaje}")
+        self.mediador.enviar_mensaje(mensaje, self)
+    
+    def recibir(self, mensaje: str, emisor: 'Usuario'):
+        print(f"  -> [{self.nombre}] recibe de [{emisor.nombre}]: {mensaje}")
+
+
+# Código ejecutable
+chat = ChatConcreto()
+
+ana = Usuario("Ana", chat)
+luis = Usuario("Luis", chat)
+marta = Usuario("Marta", chat)
+
+print()
+ana.enviar("¿Alguien listo para repasar patrones?")
+print()
+luis.enviar("Yo sí, empecemos con el Mediador.")
+print()
+marta.enviar("Perfecto, me viene genial.")
+```
+
+**Salida:**
+
+```text
+[SISTEMA] Ana se ha unido al chat.
+[SISTEMA] Luis se ha unido al chat.
+[SISTEMA] Marta se ha unido al chat.
+
+[Ana] envía: ¿Alguien listo para repasar patrones?
+  -> [Luis] recibe de [Ana]: ¿Alguien listo para repasar patrones?
+  -> [Marta] recibe de [Ana]: ¿Alguien listo para repasar patrones?
+
+[Luis] envía: Yo sí, empecemos con el Mediador.
+  -> [Ana] recibe de [Luis]: Yo sí, empecemos con el Mediador.
+  -> [Marta] recibe de [Luis]: Yo sí, empecemos con el Mediador.
+
+[Marta] envía: Perfecto, me viene genial.
+  -> [Ana] recibe de [Marta]: Perfecto, me viene genial.
+  -> [Luis] recibe de [Marta]: Perfecto, me viene genial.
+```
+
+### Cuándo usarlo
+
+- [ ] Cuando tienes muchos objetos que se comunican entre sí y las dependencias cruzadas se vuelven difíciles de mantener.
+- [ ] Cuando quieres centralizar la lógica de coordinación en un solo lugar, en lugar de repartirla entre varios objetos.
+- [ ] Cuando reutilizar un objeto es complicado porque está demasiado acoplado a muchos otros.
+- [ ] Cuando quieres poder cambiar las reglas de comunicación sin tocar los objetos que se comunican.
+
+> **Buenas prácticas:** No conviertas el mediador en un "Dios" (*God Object*) que haga todo. Si la lógica del mediador empieza a crecer demasiado, es señal de que necesitas dividir responsabilidades o reconsiderar el diseño. Además, mantén a los colegas lo más simples posible: que sepan *qué* hacer, no *con quién* hablar.
+
+## 34.4 Visitor (visitante)
 
 ### Intención
 
@@ -254,7 +360,7 @@ Total: 280 unidades
 
 > **Importante:** Ten en cuenta que, al agregar un nuevo tipo de elemento, tú deberás actualizar todas las implementaciones de tus visitantes.
 
-## 34.4 Memento (recuerdo)
+## 34.5 Memento (recuerdo)
 
 ### Intención
 
@@ -346,7 +452,7 @@ Texto actual: 'Hola, '
 
 > **Buenas prácticas:** Tú debes tener cuidado con el uso de memoria si guardas muchos recuerdos. Para ello, puedes limitar el tamaño del historial o guardar solo los cambios necesarios.
 
-## 34.5 Mini-laboratorio integrador: combinando Singleton + Factory Method + Strategy
+## 34.6 Mini-laboratorio integrador: combinando Singleton + Factory Method + Strategy
 
 > **Dato clave:** Para cerrar esta parte, tú pondrás en práctica lo aprendido al combinar tres patrones en un solo ejemplo. Esta integración te permitirá ver cómo trabajan juntos para crear una solución flexible y fácil de mantener.
 
@@ -476,7 +582,7 @@ Enviando MENSAJE CORTO a +123456789: Código de verificación: 1234
 
 > **Buenas prácticas:** Al combinar patrones, tú debes mantener cada responsabilidad clara. Esto evita que tu solución se complique, a la vez que aprovechas la flexibilidad de cada uno.
 
-## 34.6 Cierre de la Parte X: Patrones de diseño
+## 34.7 Cierre de la Parte X: Patrones de diseño
 
 A lo largo de esta parte, tú has recorrido los tres grandes grupos de patrones de diseño:
 
@@ -488,15 +594,16 @@ A lo largo de esta parte, tú has recorrido los tres grandes grupos de patrones 
 
 Con este capítulo, tú cierras la Parte X. A partir de aquí, podrás elegir el patrón adecuado para cada problema, aplicando solo lo necesario y siguiendo siempre las buenas prácticas.
 
-## 34.7 Resumen
+## 34.8 Resumen
 
 - [ ] **Iterator (iterador):** te permite recorrer colecciones sin exponer su estructura interna.
 - [ ] **Chain of Responsibility (cadena de responsabilidad):** pasa solicitudes a lo largo de una cadena, delegando su procesamiento hasta que alguno la atienda.
+- [ ] **Mediator (mediador):** centraliza la comunicación entre objetos, evitando que se acoplen directamente entre sí.
 - [ ] **Visitor (visitante):** añade nuevas operaciones a una estructura sin modificar sus clases.
 - [ ] **Memento (recuerdo):** guarda y restaura estados, protegiendo el encapsulamiento (ideal para deshacer/rehacer).
 - [ ] **Integración de patrones:** la combinación de Singleton, Factory Method y Strategy te muestra cómo resolver problemas complejos de forma modular.
 
-## 34.8 Conceptos clave
+## 34.9 Conceptos clave
 
 - [ ] **Desacoplamiento (*decoupling*, desacoplamiento):** separar responsabilidades para reducir el acoplamiento entre componentes.
 - [ ] **Delegación (*delegation*, delegación):** transferir una tarea a otro objeto para mantener el código simple.

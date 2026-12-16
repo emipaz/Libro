@@ -81,12 +81,31 @@ mi_variable = "hola"
 MiVariable = "OTRA"
 print(mi_variable, MiVariable)   # hola OTRA  (son distintas)
 ```
+```text
+hola OTRA
+```
+
 
 > **Dato clave** : **PEP 8** es la guía de estilo oficial para el código Python. Sus recomendaciones no forman parte de la sintaxis del lenguaje, por lo que Python no obliga a seguirlas. Sin embargo, están ampliamente adoptadas y ayudan a escribir código consistente y fácil de leer. En un equipo, curso o proyecto, estas convenciones pueden establecerse como normas obligatorias.
 
-Hay palabras que Python **reserva** para su propia sintaxis: **no pueden usarse como nombres de variables**. Escribirlas produce un `SyntaxError`. Las más importantes:
+Hay palabras que Python **reserva** para su propia sintaxis: **no pueden usarse como nombres de variables**. Escribirlas produce un `SyntaxError`. Estas son algunas de las más importantes, agrupadas según su función:
 
-`if`, `else`, `elif`, `for`, `while`, `def`, `return`, `class`, `import`, `from`, `try`, `except`, `with`, `lambda`, `True`, `False`, `None`, `and`, `or`, `not`, `in`, `is`, `global`, `pass`, `break`, `continue`, `raise`, `yield`, `assert`, `del`, `nonlocal`.
+<center>
+
+| Uso | Palabras reservadas |
+|---|---|
+| Condiciones y repeticiones | `if`, `elif`, `else`, `for`, `while`, `break`, `continue` |
+| Definición y control de funciones | `def`, `return`, `lambda`, `yield` |
+| Clases y ámbitos | `class`, `global`, `nonlocal` |
+| Importación y contexto | `import`, `from`, `with` |
+| Manejo de errores | `try`, `except`, `raise`, `assert` |
+| Operadores y eliminación | `and`, `or`, `not`, `in`, `is`, `del` |
+| Valores especiales | `True`, `False`, `None` |
+| Instrucción vacía | `pass` |
+
+</center>
+
+> **Nota — `match` y `case`:** desde Python 3.10 se usan en la estructura de selección `match`/`case`, pero no son palabras reservadas como las de la tabla: Python las interpreta como palabras clave solo en ese contexto. Fuera de él, pueden usarse como nombres, aunque para principiantes es mejor elegir nombres más descriptivos.
 
 > **Importante:** si Python te muestra `SyntaxError: invalid syntax` al definir algo con una palabra como `class` o `if`, casi siempre es porque intentaste usar una **palabra reservada** como nombre de variable. Cambia el nombre y listo.
 
@@ -96,8 +115,15 @@ Hay palabras que Python **reserva** para su propia sintaxis: **no pueden usarse 
 sum = 25
 
 total = sum([10, 20, 30])
-# TypeError: 'int' object is not callable
 ```
+```text
+Traceback (most recent call last):
+  File "<python-input-1>", line 1, in <module>
+    total = sum(0, 20, 30)
+TypeError: 'int' object is not callable
+
+```
+
 En este ejemplo, sum dejó de hacer referencia temporalmente a la función incorporada y pasó a referirse al número 25
 
 También conviene no poner a tus archivos el mismo nombre que un módulo que quieras importar:
@@ -118,6 +144,8 @@ Por ejemplo, un archivo propio llamado random.py podría ser importado en lugar 
 
 ### Los tipos básicos
 
+<center>
+
 | Tipo          | Qué representa                          | Ejemplos                          |
 |---------------|-----------------------------------------|-----------------------------------|
 | `int`         | números enteros                         | `24`, `-3`, `0x18` (hexadecimal)  |
@@ -127,11 +155,15 @@ Por ejemplo, un archivo propio llamado random.py podría ser importado en lugar 
 | `str`         | cadenas de caracteres                   | `"Hola"`, `'Mundo'`               |
 | `NoneType`    | el valor especial "vacío"               | `None`                            |
 
+</center>
+
 Los enteros pueden escribirse en varias bases: decimal (`24`), binario (`0b010011`), hexadecimal (`0x18`) u octal (`0o30`). Python 2 tenía también el *entero largo* (`123L`), que ya no existe en Python 3.
 
 #### Trabajar con bases: literatura, creación y conversión
 
 Para **escribir** un entero en otra base usas un prefijo delante del literal:
+
+<center>
 
 | Base      | Prefijo | Ejemplo      | Valor decimal |
 |-----------|:-------:|:-------------|:-------------:|
@@ -139,6 +171,8 @@ Para **escribir** un entero en otra base usas un prefijo delante del literal:
 | Binaria   | `0b`    | `0b11111111` | 255           |
 | Octal     | `0o`    | `0o377`      | 255           |
 | Hexa      | `0x`    | `0xFF`       | 255           |
+
+</center>
 
 Para **leer** un número desde una cadena en una base concreta, `int()` acepta un segundo argumento con la base (de 2 a 36):
 
@@ -155,14 +189,28 @@ Y para **obtener la representación** de un entero en otra base, existen las fun
 bin(255)    # '0b11111111'
 oct(255)    # '0o377'
 hex(255)    # '0xff'
+```
+```python
 format(255, "b")   # '11111111'   (sin prefijo)
+```
+```python
+>>> format(255, "b")
+'11111111'
+```
+
+```python
 format(255, "X")   # 'FF'         (hexa en mayúsculas, sin prefijo)
+```
+```python
+>>> format(255, "X")
+'FF'
 ```
 
 Los números en cualquier base circulan e interactúan entre sí sin problema, porque al final todos son `int`:
 
 ```python
-0xFF + 0b1111 + 0o17    # 255 + 15 + 15 = 285
+>>> 0xFF + 0b1111 + 0o17 
+285
 ```
 
 > **Dato clave:** los enteros de Python tienen **precisión arbitraria** — no hay un tamaño máximo. Puedes sumar, elevar a potencias enormes o multiplicar números gigantes sin preocuparte por el desbordamiento que sí sufren otros lenguajes.
@@ -172,14 +220,20 @@ Los números en cualquier base circulan e interactúan entre sí sin problema, p
 Los números de punto flotante dependen de la capacidad del equipo y **no siempre dan el resultado exacto**, sino una aproximación:
 
 ```python
-2.0 / 3.0      # 0.6666666666666666
-0.1 + 0.1 + 0.1  # 0.30000000000000004  (¡no es 0.3!)
+>>> 2.0 / 3.0
+0.6666666666666666
+>>> 0.1 + 0.1 + 0.1
+0.30000000000000004
 ```
+
+> ⚠️ (¡no es 0.3!)
+
 
 Esto se debe a la representación binaria de los números reales. Para comparar flotantes con seguridad se usa `round()` o un margen de tolerancia:
 
 ```python
-round(0.1 + 0.1 + 0.1, 2) == round(0.3, 2)   # True
+>>> round(0.1 + 0.1 + 0.1, 2) == round(0.3, 2)
+True
 ```
 
 #### Valores especiales: `nan` e `inf`
@@ -192,6 +246,7 @@ infinito_negativo = float("-inf")
 no_es_un_numero = float("nan")
 ```
 
+<center>
 
 | Valor especial | Significado                                        | Cómo se obtiene                  |
 |:---------------|:---------------------------------------------------|:---------------------------------|
@@ -199,10 +254,12 @@ no_es_un_numero = float("nan")
 | `inf`          | *Infinito* positivo                                | `1e308 * 1e308`, `float("inf")`      |
 | `-inf`         | *Infinito* negativo                                | `1e308 * (-2)1 `, `float("-inf")`    |
 
-```python
-a = float("nan")
+</center>
 
-1.0 / a         # nan
+```python
+>>> a = float("nan")
+>>> 1.0 / a   
+nan
 ```
 
 > Nota aclaratoria: En la aritmética de los números reales, la división por cero no está definida. Aunque algunas expresiones pueden tender a infinito al estudiar sus límites, esto no significa que dividir directamente por cero dé como resultado infinito. Por ejemplo, 1/x tiende a +∞ cuando x se aproxima a cero por la derecha y a -∞ cuando se aproxima por la izquierda. 
@@ -220,14 +277,16 @@ ZeroDivisionError: float division by zero
 **La trampa clásica del `nan`:** `nan` **no es igual a sí mismo**. Nunca lo compares con `==` (siempre dará `False`). Para detectarlo usa `math.isnan()`; para lo infinito, `math.isinf()`:
 
 ```python
-import math
-
-a = float("nan")
-a == a            # False   (¡nan != nan!)
-math.isnan(a)      # True
-
-math.isinf(float("inf"))   # True
-math.isfinite(3.14)        # True   (es un número finito)
+>>> import math
+>>> a = float("nan")
+>>> a == a 
+False
+>>> math.isnan(a)
+True
+>>> math.isinf(float("inf"))
+True
+>>> math.isfinite(3.14) 
+True   
 ```
 
 > **Dato clave:** si alguna vez ves `nan` o `inf` en tus resultados, no es un error del código: es la señal de que hubo una operación indefinida o un dato que falta. En *pandas* los datos ausentes se representan justamente como `nan`.
@@ -237,27 +296,38 @@ math.isfinite(3.14)        # True   (es un número finito)
 Cuando los errores de los `float` **no son aceptables** (típicamente al manejar dinero, impuestos, interés o cualquier cálculo que deba cuadrar al céntimo), se usa el módulo `decimal`, que representa los números de forma exacta con una precisión configurable.
 
 ```python
-from decimal import Decimal
-
-0.1 + 0.2                      # 0.30000000000000004  (float: impreciso)
-Decimal("0.1") + Decimal("0.2")  # Decimal('0.3')      (exacto)
+>>> from decimal import Decimal
+>>> 0.1 + 0.2  # 0.30000000000000004  (float: impreciso)
+0.30000000000000004
+>>> Decimal("0.1") + Decimal("0.2")
+Decimal('0.3')
+>>> float(Decimal('0.3'))   # Decimal('0.3')      (exacto)
+0.3
 ```
 
 Nota importante: se construyen con **cadenas** (`Decimal("0.1")`), no desde `float`, porque de lo contrario el error ya viene "contaminado". `Decimal` respeta las reglas de redondeo y precisión que configures:
 
 ```python
-from decimal import Decimal, getcontext, ROUND_HALF_UP
-
-getcontext().prec = 28            # precisión por defecto (puedes cambiarla)
-
-precio = Decimal("19.99")
-iva = precio * Decimal("1.21")
-iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)   # Decimal('24.19')
+f>>> from decimal import Decimal, getcontext, ROUND_HALF_UP
+>>> getcontext().prec  # precisión por defecto (puedes cambiarla)
+28
+>>> precio = Decimal("19.99")
+>>> iva = precio * Decimal("1.21")
+>>> iva
+Decimal('24.1879')
+>>> iva.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+Decimal('24.19')
 ```
 
 ```python
-getcontext().prec = 2
-Decimal("1") / Decimal("14")      # Decimal('0.071')  (respeta la precisión)
+>>> getcontext().prec = 2         # cambiar la precisión a 2
+>>> Decimal("1") / Decimal("14") 
+Decimal('0.071')                  # Decimal (respeta la precisión)
+```
+```python
+>>> getcontext().prec = 28        # usar la de default
+>>> Decimal("1") / Decimal("14")
+Decimal('0.07142857142857142857142857143')
 ```
 
 > **¿Cuándo usar cada uno?** Usa `float` para ciencia, gráficas y cálculos donde el error de representación es despreciable. Usa `Decimal` (o el entero en centavos) para **dinero y contabilidad**, donde la exactitud y el redondeo controlado son obligatorios.
@@ -267,62 +337,86 @@ Decimal("1") / Decimal("14")      # Decimal('0.071')  (respeta la precisión)
 Vamos a llegar a los complejos por un camino que deja a los alumnos boquiabiertos. Si intentas sacar la **raíz cuadrada de un número negativo** con el operador de potencia `** (1/2)` (que es una raíz cuadrada), ocurre algo sorprendente: **Python te devuelve un número complejo**:
 
 ```python
-(-2) ** 0.5        # (8.659560562354934e-17+1.4142135623730951j)
-(-4) ** (1/2)      # (1.2246467991473532e-16+2j)
+>>> (-2) ** 0.5 
+(8.659560562354934e-17+1.4142135623730951j)
+>>> (-4) ** (1/2)
+(1.2246467991473532e-16+2j)
 ```
 
 No necesitas importar nada: para raíces cuadradas, la potencia `** (1/2)` es tu amiga. Ese resultado es, de hecho, **la definición misma de los números complejos**: la raíz de un número negativo introduce la unidad imaginaria `i`. En matemáticas `√-4 = 2i`; en Python la parte real es `0` (aparece como `1.22e-16`, un residuo de precisión de punto flotante) y la parte imaginaria es `2j`. Python lo escribe como `(0+2j)`.
 
 > **Dato clave:** `x ** (1/2)` es una raíz cuadrada y **funciona con números negativos**, devolviendo un `complex`. En cambio, `math.sqrt()` **rechaza** los números negativos con un `ValueError`. Por eso, para raíces cuadradas, muchas veces no hace falta tocar `math` — aunque es bueno saber que existe:
 >
-> ```python
-> import math
-> (-2) ** 0.5         # (8.65e-17+1.4142135623730951j)   OK, devuelve complex
-> # math.sqrt(-2)     # ValueError: math domain error     ¡no se puede!
-> ```
+
+```python
+>>> import math
+>>> (-2) ** 0.5         # OK, devuelve complex
+(8.65e-17+1.4142135623730951j)   
+>>> math.sqrt(-2)     # ValueError: math domain error     ¡no se puede!
+Traceback (most recent call last):
+  File "<python-input-37>", line 1, in <module>
+    math.sqrt(-2)
+    ~~~~~~~~~^^^^
+ValueError: math domain error
+```
 
 Python incluye los **números complejos** como tipo nativo. Un complejo tiene una parte real y una parte imaginaria. En Python la unidad imaginaria se escribe con `j` (no con `i` como en matemáticas):
 
 > **¿Por qué `j` y no `i`?** En matemáticas la unidad imaginaria es `i`, pero en **electrónica** la letra `i` (o `I`) ya está reservada para la **corriente eléctrica** (*current*). Para no confundir la corriente con la unidad imaginaria — que además casi siempre aparece trabajando con corrientes alternas en fasores — los ingenieros eléctricos adoptaron `j`. Guido van Rossum siguió esa **convención de la ingeniería eléctrica** al diseñar Python, así que heredamos la `j`. (Como bonus: en notación vectorial `i`, `j`, `k` son los vectores unitarios de los ejes `x`, `y`, `z`, de modo que `j` además "apunta" naturalmente hacia el eje `y`.)
 
 ```python
-z = 3 + 4j
-z.real        # 3.0    (parte real)
-z.imag        # 4.0    (parte imaginaria)
+>>> z = 3 + 4j
+>>> z.real      # 3.0    (parte real)
+3.0
+>>> z.imag      # 4.0    (parte imaginaria)
+4.0
+>>>      
 ```
 
 Se operan con las mismas reglas que los reales — suma, resta, producto, división — y Python se encarga de las cuentas:
 
 ```python
-(3 + 4j) + (1 - 2j)     # (4+2j)
-(3 + 4j) * (1 - 2j)     # (11-2j)
-(3 + 4j) ** 2           # (-7+24j)
+>>> (3 + 4j) + (1 - 2j) 
+(4+2j)
+>>> (3 + 4j) * (1 - 2j) 
+(11-2j)
+>>> (3 + 4j) ** 2  
+(-7+24j)
+>>> (8.65e-17+1.4142135623730951j) ** 2
+(-2.0000000000000004+2.4465894629054544e-16j)
 ```
 
 El módulo `cmath` (complejos matemáticos) trae las funciones como módulo, fase, raíces o exponencial para complejos, al estilo de `math` para reales:
 
 ```python
-import cmath
-
-z = 3 + 4j
-abs(z)          # 5.0   (módulo / magnitud)
-cmath.phase(z)  # fase (ángulo en radianes)
-
-z.conjugate()   # (3-4j)  (conjugado)
+>>> import cmath
+>>> z = 3 + 4j
+>>> abs(z)            # 5.0   (módulo / magnitud)
+5.0
+>>> cmath.phase(z)    # fase (ángulo en radianes)
+0.9272952180016122
+>>> z.conjugate()     # (3-4j)  (conjugado)
+(3-4j)
 ```
 
 **¿Lo necesito?** Los complejos son esenciales en ingeniería, física, telecomunicaciones, procesamiento de señales y matemática avanzada. Para la mayor parte del desarrollo cotidiano (web, datos, scripts) no los tocarás, pero conviene saber que existen y cómo se escriben.
 
 ### `bool` y el concepto de "verdadero/falso"
 
-`False` equivale numéricamente a `0`. Cualquier otro número, o cualquier valor "no vacío", es considerado *verdadero* (por defecto `1`). Lo verás reflejado en la función `bool()`:
+`False` equivale numéricamente a `0`. Cualquier otro número, o cualquier valor "no vacío", es considerado `True` *verdadero* (por defecto `1`). Lo verás reflejado en la función `bool()`:
 
 ```python
-bool(0)      # False
-bool(-3)     # True
-bool("")     # False
-bool("0")    # True   (es una cadena no vacía)
-bool(None)   # False
+
+>>> bool(0)
+False
+>>> bool(-3) 
+True
+>>> bool("") 
+False
+>>> bool("0")    # (es una cadena no vacía)
+True
+>>> bool(None)
+False
 ```
 
 ### `None`
@@ -330,9 +424,11 @@ bool(None)   # False
 `None` es un valor especial que representa "no hay nada" (un vacío). Es muy usado como valor inicial de variables:
 
 ```python
-var = None
-type(var)      # NoneType
-var is None    # True
+>>> var = None
+>>> type(var)
+<class 'NoneType'>
+>>> var is None
+True
 ```
 
 ### Tipos inmutables
@@ -346,19 +442,26 @@ Por ejemplo:
 ```python
 s = "Hola"
 s = "Adiós"  # Es válido: ahora s hace referencia a otra cadena
+```
 
-s = "Hola"
-# s[0] = "h"   →  TypeError: 'str' object does not support item assignment
+```python
+>>> s = "Hola"
+>>> s[0] = "H"
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+TypeError: 'str' object does not support item assignment
 ```
 
 Las operaciones que parecen modificar un objeto inmutable realmente crean uno nuevo y reasignan la variable:
 
 ```python
-s = "Hola"
-s = "h" + s[1:]  # Se crea una cadena nueva
-print(s)          # hola
+>>> s = "Hola"
+>>> s = "h" + s[1:]
+>>> s
+'hola'
+>>> print(s)
+hola
 ```
-
 
 ---
 
@@ -371,9 +474,12 @@ Python provee **funciones de conversión** que transforman un valor de un tipo a
 Devuelve el tipo de un objeto:
 
 ```python
-type("Hola")   # str
-type(12)       # int
-type(23j)      # complex
+>>> type("Hola")
+<class 'str'>
+>>> type(12)
+<class 'int'>
+>>> type(23j)
+<class 'complex'>
 ```
 
 ### `str()`
@@ -381,8 +487,11 @@ type(23j)      # complex
 Convierte un objeto compatible en cadena:
 
 ```python
-str(True)         # 'True'
-str(12 + 3.5j)    # '(12+3.5j)'
+>>> str(True)
+'True'
+>>> str(12 + 3.5j)
+'(12+3.5j)'
+>>>
 ```
 
 ### `int()`
@@ -390,12 +499,22 @@ str(12 + 3.5j)    # '(12+3.5j)'
 Convierte a entero. Trunca los flotantes hacia cero, convierte `True`→`1` y `False`→`0`, y acepta cadenas que representen un entero. **No** acepta complejos ni cadenas inválidas:
 
 ```python
-int(True)      # 1
-int("-12")     # -12
-int(5.3)       # 5
-int(-5.3)      # -5
-# int("Hola")  →  ValueError (no es un número válido)
-# int(45.2j)   →  TypeError  (no se puede convertir un complex)
+>>> int(True)
+1
+>>> int("-12")
+-12
+>>> int(5.3)
+5
+>>> int(-5.3)
+-5
+>>> int("Hola")
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+ValueError: invalid literal for int() with base 10: 'Hola'
+>>> int(45.2j)
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'complex'
 ```
 
 ### `float()`
@@ -403,9 +522,12 @@ int(-5.3)      # -5
 Convierte a número real. Acepta enteros, cadenas que representen un real y `bool` (`True`→`1.0`, `False`→`0.0`). No acepta complejos:
 
 ```python
-float(False)       # 0.0
-float("-12.6")     # -12.6
-float(-5)          # -5.0
+>>> float(False)
+0.0
+>>> float("-12.6")
+-12.6
+>>> float(-5)
+-5.0
 ```
 
 ### `complex()`
@@ -413,9 +535,12 @@ float(-5)          # -5.0
 Crea un número complejo. Con un solo argumento, el componente real es ese número y el imaginario es `0j`:
 
 ```python
-complex(3.5, 2)        # (3.5+2j)
-complex(8)             # (8+0j)
-complex("23+5j")       # (23+5j)
+>>> complex(3.5, 2)
+(3.5+2j)
+>>> complex(8)
+(8+0j)
+>>> complex("23+5j")
+(23+5j)
 ```
 
 ### `bool()`
@@ -423,10 +548,14 @@ complex("23+5j")       # (23+5j)
 Convierte a booleano según el criterio de "verdadero/falso":
 
 ```python
-bool(-3)     # True
-bool(0.0)    # False
-bool("Hola") # True
-bool("")     # False
+>>> bool(-3)
+True
+>>> bool(0.0)
+False
+>>> bool("Hola")
+True
+>>> bool("")
+False
 ```
 
 ### `eval()` — con cuidado
@@ -434,9 +563,12 @@ bool("")     # False
 `eval()` toma una cadena y la evalúa como si fuera una expresión:
 
 ```python
-eval("12 * 300")        # 3600
-eval("12 > 5")          # True
-eval("type('Hola')")    # str
+>>> eval("12 * 300")
+3600
+>>> eval("12 > 5")
+True
+>>> eval("type('Hola')")
+<class 'str'>
 ```
 
 **Advertencia:** `eval()` puede ejecutar código arbitrario. No lo uses con datos que no controlas (por ejemplo, entrada de usuario), porque es un riesgo de seguridad.
@@ -449,6 +581,8 @@ Los **operadores** son signos, símbolos o palabras que el intérprete reconoce 
 
 ### Aritméticos
 
+<center>
+
 | Operador | Descripción      |
 |:--------:|:-----------------|
 | `+`      | Suma / concatenación |
@@ -459,40 +593,59 @@ Los **operadores** son signos, símbolos o palabras que el intérprete reconoce 
 | `//`     | División entera   |
 | `%`      | Residuo (módulo)  |
 
+</center>
+
 En Python 3, la división `/` entre enteros devuelve `float` cuando el resultado no es entero (a diferencia de Python 2, que devolvía la parte entera):
 
 ```python
-3 / 4      # 0.75
-10 / 5     # 2.0
-3 // 4     # 0   (división entera)
-7 % 3      # 1   (residuo)
+>>> 3/4
+0.75
+>>> 10/5
+2.0
+>>> 3//4   # 0   (división entera)
+0
+>>> 7%3    # 1   (residuo)
+1
 ```
 
 **Reglas de precedencia:** se evalúa de izquierda a derecha siguiendo: paréntesis → exponente → multiplicación/división → suma/resta:
 
 ```python
-12 * 5 + 2 / 3 ** 2        # 60.222...
-(12 * 5) + (2 / (3 ** 2))  # 60.222... (equivalente)
-(12 * 5) + (2 / 3) ** 2    # 60.444... (¡cambia!)
+>>> 12 * 5 + 2 / 3 ** 2
+60.22222222222222
+>>> (12 * 5) + (2 / (3 ** 2))
+60.22222222222222
+>>> (12 * 5) + (2 / 3) ** 2  # 60.444... (¡cambia!)
+60.44444444444444  
 ```
 
 **Nota (PEP 8):** usar espacios alrededor de los operadores mejora la legibilidad.
 
 ### Cadenas (`str`)
 
+<center>
+
 | Operador | Descripción   |
 |:--------:|:--------------|
 | `+`      | Concatenación |
 | `*`      | Repetición    |
 
+</center>
+
 ```python
-"hola" + "mundo"   # 'holamundo'
-'hola' * 3         # 'holaholahola'
+>>> "hola" + "mundo"
+'holamundo'
+>>> 'hola' * 3
+'holaholahola'
+>>> "*" * 10
+'**********'
 ```
 
 ### De relación
 
 Evalúan si dos valores cumplen una condición y devuelven un `bool`:
+
+<center>
 
 | Operador | Significado |
 |:--------:|:------------|
@@ -501,28 +654,54 @@ Evalúan si dos valores cumplen una condición y devuelven un `bool`:
 | `>` `<`  | mayor / menor |
 | `>=` `<=`| mayor o igual / menor o igual |
 
+</center>
+
 ```python
-"hola" == 'hola'    # True
-"hola" != 'Hola'    # True (mayúscula importa)
-5 > 3               # True
-5 <= 3              # False
+>>> "hola" == 'hola'
+True
+>>> "hola" != 'Hola'   # True (mayúscula importa)
+True
+>>> 5 > 3
+True
+>>> 5 <= 3
+False
 ```
 
 ### Lógicos
 
+<center>
+
 | Operador | Significado              |
 |:--------:|:-------------------------|
-| `and`    | se cumplen a y b         |
-| `or`     | se cumplen a o b         |
-| `not`    | contrario a             |
+| `and`    | combina dos condiciones (conjunción) |
+| `or`     | combina dos condiciones (disyunción) |
+| `not`    | invierte el valor lógico             |
 
-Además de funcionar con booleanos, Python permite operaciones lógicas con otros tipos usando su "verdadero/falso":
+</center>
+
+Además de `True` y `False`, Python considera que algunos valores equivalen a falso, como `0`, `''` y `None`; la mayoría de los demás valores equivalen a verdadero. Con `and` y `or`, el resultado puede ser uno de los operandos, no necesariamente un booleano:
+
+- `a and b` devuelve `a` si `a` equivale a falso; si no, devuelve `b`.
+- `a or b` devuelve `a` si `a` equivale a verdadero; si no, devuelve `b`.
+- `not a` siempre devuelve un booleano: `True` si `a` equivale a falso y `False` si equivale a verdadero.
+
+Por eso, `and` y `or` no siempre producen `True` o `False`:
 
 ```python
-True and 0       # 0   (retorna el segundo operando "falso")
-'Hola' and 123   # 123
-not True         # False
-not (False or True)  # False
+>>> True and 0  # (True permite evaluar y devolver el segundo operando)
+0
+>>> 'Hola' and 123   # ('Hola' equivale a verdadero, así que devuelve el segundo operando)
+123
+>>> 0 and 123 # (0 equivale a falso , asi que devulve el primer operando)
+0
+>>> 0 or 'resuelto'  # 'resuelto' (0 equivale a falso, así que devuelve el segundo operando)
+'resuelto'
+>>> "bien" or "mal" # "bien" ("bien" equivale a Verdadero , asi que devuelve el primer operando)
+'bien'
+>>> not True         # False
+False
+>>>> not (False or True)  # False ('False or True' da True; not invierte ese resultado)
+False
 ```
 
 ### De pertenencia
@@ -530,9 +709,12 @@ not (False or True)  # False
 `in` y `not in` evalúan si un objeto se encuentra *dentro de* otro:
 
 ```python
-'a' in 'Hola'          # True
-'z' in 'Hola'          # False
-'la' not in 'Hola'     # False
+>>> 'a' in 'Hola'          # True
+True
+>>> 'z' in 'Hola'          # False
+False
+>>> 'la' not in 'Hola'     # False
+False
 ```
 
 ### De identidad
@@ -540,17 +722,21 @@ not (False or True)  # False
 `is` e `is not` evalúan si dos nombres se refieren **al mismo objeto** (comparan identidad, no valor):
 
 ```python
-a = 45
-b = 45
-a is b             # True  (ambos apuntan al mismo objeto)
-type("Hola") is str  # True
+>>> a = 45
+>>> b = 45
+>>> a is b               # True  (ambos apuntan al mismo objeto)
+True
+>>> type("Hola") is str  # True
+True
 ```
 
 ```python
-uno = 1
-UNO = 1.0
-uno == UNO     # True   (valores iguales)
-uno is UNO     # False  (objetos distintos)
+>>> uno = 1
+>>> UNO = 1.0
+>>> uno == UNO     # True   (valores iguales)
+True
+>>> uno is UNO     # False  (objetos distintos)
+False
 ```
 
 > **Importante:** `==` compara **valores**; `is` compara **identidad**. Para comparar contra `None`, lo idiomático es `x is None` y no `x == None`.
@@ -558,6 +744,8 @@ uno is UNO     # False  (objetos distintos)
 ### De asignación
 
 Enlazan un objeto a un nombre. Los compuestos combinan operación y asignación:
+
+<center>
 
 | Operador | Equivale a       |
 |:--------:|:-----------------|
@@ -570,11 +758,17 @@ Enlazan un objeto a un nombre. Los compuestos combinan operación y asignación:
 | `//=`    | `x = x // y`     |
 | `%=`     | `x = x % y`      |
 
+</center>
+
 ```python
-hora = 19
-hora += 1      # hora = 20
-y = 2
-y **= 3        # y = 8
+>>> hora = 19
+>>> hora += 1      # hora = 20
+>>> hora
+20
+>>> y = 2
+>>> y **= 3        # y = 8
+>>> y
+8
 ```
 
 ### De bits
@@ -601,14 +795,17 @@ b = 0b11010      # 26
 Podemos comprobar su representación con bin():
 
 ```python
-bin(13)  # '0b1101'
-bin(26)  # '0b11010'
+>>> bin(13)
+'0b1101'
+>>> bin(26)
+'0b11010'
 ```
 
 Los ceros ubicados a la izquierda no modifican el valor:
 
 ```python 
-0b01101 == 0b1101  # True
+>>> 0b01101 == 0b1101  # True
+True
 ```
 
 - AND: `&`
@@ -885,6 +1082,8 @@ La forma más antigua. La plantilla usa marcadores `%<tipo>` y luego el operador
 "El precio es %.2f" % (29.50)
 ```
 
+<center>
+
 | Marcador | Convierte a            |
 |:--------:|:-----------------------|
 | `%s`     | cadena                 |
@@ -892,6 +1091,8 @@ La forma más antigua. La plantilla usa marcadores `%<tipo>` y luego el operador
 | `%f`, `%.2f` | flotante (2 decimales) |
 | `%e`, `%E` | notación científica |
 | `%o`, `%x`, `%X` | octal / hexadecimal |
+
+</center>
 
 ### El método `str.format()` (Python 3)
 
@@ -1003,11 +1204,15 @@ ba             # bytearray(b'hola')
 
 Para pasar de `str` a `bytes` se **codifica** (`.encode()`); para volver, se **decodifica** (`.decode()`). El código depende de la **codificación** elegida. Las tres que vas a encontrarte casi siempre son:
 
+<center>
+
 | Codificación | Años | Caracteres | Características |
 |:-------------|:----:|:----------:|:----------------|
 | `ASCII`      | 1963 | 128        | Solo inglés básico; base de todas las demás. |
 | `latin-1` (ISO-8859-1) | 1987 | 256 | Añade caracteres del oeste de Europa (acentos: `á`, `ñ`, `ü`). |
 | `utf-8`      | 1993 | ~1.1M      | **Estándar de facto hoy**: puede representar cualquier carácter (acentos, emojis, chino, árabe…). |
+
+</center>
 
 ```python
 texto = "Hola, ¿cómo estás? ñ 😀"

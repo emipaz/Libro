@@ -96,21 +96,23 @@ Hasta aquí hemos hablado del pasado. Ahora viene lo que más te interesará com
 
 ### 5.1 El Global Interpreter Lock (GIL)
 
-El cambio más importante que vive Python gira en torno a un mecanismo llamado **GIL** (*Global Interpreter Lock*, o "bloqueo global del intérprete"). Para entenderlo, primero necesitas saber qué es: un **mutex** (candado de exclusión mutua) que protege el acceso a los objetos internos de Python. Su función: impedir que varios hilos de ejecución corran código Python simultáneamente dentro del mismo proceso.
+El cambio más profundo que vive Python desde hace unos años gira en torno a un mecanismo llamado **GIL** (*Global Interpreter Lock*, o "bloqueo global del intérprete"). Para entenderlo, primero necesitas saber qué es: un **mutex** (candado de exclusión mutua) que protege el acceso a los objetos internos de Python. Su función: impedir que varios hilos de ejecución corran código Python simultáneamente dentro del mismo proceso.
 
 ¿Qué significa esto en la práctica? Tres limitaciones importantes:
 
 - El **multithreading** (*multihilo*) en Python no aprovecha varios núcleos de CPU para tareas que requieren mucho cálculo. Solo un hilo puede ejecutar código Python a la vez.
 - La **concurrencia de entrada/salida** (red, archivos) sí funciona bien con `threading` o `asyncio`, porque mientras el proceso espera datos, otros hilos pueden ejecutarse.
-- Para lograr **paralelismo real** de CPU, durante años la única opción fue usar `multiprocessing` (procesos separados) o escribir código intensivo en lenguajes nativos como Rust, C o C++.
+- Para lograr **paralelismo real** de CPU, durante años la única opción fue usar `multiprocessing` (procesos separados) o escribir código intensivo en lenguajes nativos como Rust, C o C++. Desde 3.13 existe además un build **free-threaded**, todavía opcional.
 
 > **Dato clave:** no confundas **concurrencia** con **paralelismo**. *Concurrencia* es atender muchas tareas a la vez (aunque la CPU avance de a una, útil en entradas/salidas); *paralelismo* es ejecutar varias tareas *verdaderamente al mismo tiempo* en varios núcleos. El GIL limita el paralelismo de CPU de Python, pero no la concurrencia de E/S.
 
-### 5.2 PEP 703 — Eliminación del GIL
+### 5.2 PEP 703 — el GIL se vuelve opcional
 
-Ese era el cuello de botella histórico. En 2023, Sam Gross propuso la **PEP 703**: permitir construir Python **sin el GIL**, es decir, con "*free-threaded*" builds (compilaciones con hilos libres). Desde **Python 3.13** (2024), existen versiones experimentales de Python sin el GIL. El objetivo final: que el multithreading real en múltiples núcleos sea posible sin depender de procesos separados.
+Ese era el cuello de botella histórico. En 2023, Sam Gross propuso la **PEP 703**: permitir construir Python **sin el GIL**, con compilaciones "*free-threaded*" (de hilos libres) que conviven con las normales. La idea no es quitar el GIL de un día para el otro, sino ofrecer un build alternativo donde varios hilos puedan ejecutar bytecode a la vez, a cambio de algo de velocidad en un solo hilo y de más trabajo para las extensiones en C.
 
-Veamos si tu Python actual soporta esta opción. Ejecuta el siguiente código para comprobarlo:
+El plan se cumplió por etapas. En **Python 3.13** (2024) el build free-threaded apareció como **experimental**. En **Python 3.14** (2025) pasó a estar **soportado oficialmente** (PEP 779), aunque sigue siendo opcional y no reemplaza al build con GIL. En **Python 3.15** (octubre de 2026) el soporte continúa y se suma una ABI estable para extensiones (`abi3t`, PEP 803), que es lo que faltaba para que las bibliotecas con código nativo puedan publicar una sola rueda compatible. El build por defecto, mientras tanto, sigue teniendo GIL.
+
+Para saber si tu Python actual soporta esta opción, ejecuta el siguiente código:
 
 
 ```python
@@ -133,9 +135,11 @@ else:
     El GIL sigue activo en este build.
 ```
 
-### 5.3 Hacia el futuro
+### 5.3 Qué falta para que sea el default
 
-El desarrollo de Python sin GIL apenas ha comenzado. Los lanzamientos futuros (Python 3.14, 3.15 y posteriores) seguirán refinando esta característica con un objetivo claro: que el **threading** real que aproveche múltiples núcleos de CPU sea posible sin necesidad de `multiprocessing`. Una vez que esto madure, se abrirán nuevas posibilidades para aplicaciones de alto rendimiento escritas enteramente en Python, sin depender de extensiones nativas en Rust o C.
+El GIL opcional ya no es una promesa: existe, funciona y tiene una hoja de ruta pública. Lo que falta es lo de siempre, adopción. Muchas extensiones en C todavía no están preparadas para correr sin GIL, y el build free-threaded paga un costo en memoria y en velocidad de un solo hilo. Por eso el build por defecto sigue siendo el tradicional, y por eso el capítulo 35 insiste en medir antes de elegir.
+
+La consecuencia práctica es simple: si tu código es de entrada/salida, `threading` y `asyncio` ya resuelven el problema. Si es de cálculo, `multiprocessing` sigue siendo la opción estable y el free-threading es una alternativa que conviene probar cuando el ecosistema que usás lo soporte. La promesa de fondo —paralelismo real entre hilos sin procesos separados— está cada vez más cerca, pero todavía no es el camino por defecto.
 
 ## 6. Rust y el ecosistema moderno de Python
 
@@ -193,13 +197,13 @@ for nombre, desc in herramientas.items():
 
 Ya casi terminamos. Probablemente te preguntes: bien, todo esto es interesante, pero ¿cómo afecta a *mi* aprendizaje? Te lo resumo en una idea central:
 
-**Python es un lenguaje en constante evolución. Los cambios que están llegando —eliminación del GIL, herramientas en Rust, rendimiento mejorado— no rompen lo que ya sabes. Al contrario, amplían lo que puedes hacer con él.**
+**Python es un lenguaje en constante evolución. Los cambios que están llegando —el GIL opcional, herramientas en Rust, rendimiento mejorado— no rompen lo que ya sabes. Al contrario, amplían lo que puedes hacer con él.**
 
 Como estudiante, espera estos beneficios:
 
 - **Python sigue siendo el mejor punto de partida** para aprender programación y análisis de datos. Su simplicidad no ha disminuido; ha crecido.
 - **Cada vez más librerías críticas tienen su motor en Rust**, acelerando drásticamente operaciones que antes eran lentas.
-- **El futuro trae concurrencia real en múltiples núcleos**, sin la complejidad de otros lenguajes.
+- **El free-threading ya permite concurrencia real en múltiples núcleos**, aunque por ahora sea un build opcional y no el default.
 - **El ecosistema moderno (uv, Ruff, Polars) es mucho más rápido** que sus antecesores, y todo está escrito en Rust.
 
 En resumen: aprendes un lenguaje que te enseña a pensar como programador, y que además se está mejorando por debajo, año tras año, para cuando lo necesites a escala profesional.
@@ -220,7 +224,7 @@ print(f"Ejecutable:  {sys.executable}")
 
 ## 8. Resumen y conceptos clave
 
-Has cubierto mucho terreno. Empezaste entendiendo qué es Python, pasaste por sus orígenes en el CWI (1989), comprendiste la filosofía que guía su diseño (el Zen y la PEP 8), viste cómo evolucionó de una única figura (Guido) a un consejo elegido por la comunidad, y cerraste con los dos grandes frentes de su presente: la eliminación del GIL y la revolución de las herramientas escritas en Rust.
+Has cubierto mucho terreno. Empezaste entendiendo qué es Python, pasaste por sus orígenes en el CWI (1989), comprendiste la filosofía que guía su diseño (el Zen y la PEP 8), viste cómo evolucionó de una única figura (Guido) a un consejo elegido por la comunidad, y cerraste con los dos grandes frentes de su presente: el GIL opcional y la revolución de las herramientas escritas en Rust.
 
 **La idea central: Python no es un lenguaje estático del pasado, sino un ecosistema vivo en constante mejora.**
 
@@ -231,7 +235,7 @@ Antes de continuar, repasa esta lista rápida y asegúrate de que cada punto te 
 - [ ] El nombre proviene de **Monty Python's Flying Circus**, no de la serpiente.
 - [ ] **Python 3** (2008) rompió la retrocompatibilidad con Python 2 intencionalmente.
 - [ ] La **PEP 20** (Zen de Python) y la **PEP 8** (guía de estilo) codifican la filosofía del lenguaje.
-- [ ] El **GIL** era una limitación para multithreading en CPU; la **PEP 703** está eliminándolo.
-- [ ] Python 3.13+ ofrece versiones experimentales **free-threaded** (sin bloqueo global).
+- [ ] El **GIL** era una limitación para multithreading en CPU; la **PEP 703** lo volvió opcional.
+- [ ] Desde Python 3.13 hay builds **free-threaded** (sin bloqueo global); desde 3.14 están soportados oficialmente.
 - [ ] **Rust** y **PyO3** están transformando el ecosistema: uv, Ruff, Polars y pydantic-core.
 - [ ] Python sigue creciendo en rendimiento, ecosistema y comunidad.

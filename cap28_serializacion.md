@@ -140,7 +140,7 @@ print(len(json.dumps(con_acento).encode("utf-8")))
 print(len(json.dumps(con_acento, ensure_ascii=False).encode("utf-8")))
 ```
 
-Por defecto, `json` **escapa todo lo que no sea ASCII**: la `ó` se escribe `ó`, seis caracteres en vez de dos. Con `ensure_ascii=False` sale la `ó` de verdad, y el archivo pesa menos. La razón de la existencia del parámetro es histórica —los lectores de JSON del 2000 sabían solo leer ASCII— pero hoy casi siempre querés `False`, sobre todo si el archivo lo va a leer una persona. Lo vas a ver en el capítulo 29, aplicado a archivos de configuración, donde la legibilidad es el objetivo.
+Por defecto, `json` **escapa todo lo que no sea ASCII**: la `ó` se escribe `\u00f3`, seis caracteres en vez de dos. Con `ensure_ascii=False` sale la `ó` de verdad, y el archivo pesa menos. La razón de la existencia del parámetro es histórica —los lectores de JSON del 2000 sabían solo leer ASCII— pero hoy casi siempre querés `False`, sobre todo si el archivo lo va a leer una persona. Lo vas a ver en el capítulo 29, aplicado a archivos de configuración, donde la legibilidad es el objetivo.
 
 Y la segunda es la forma de escribir a archivo, que es la que se parece a lo que hiciste con `csv` en el capítulo 27:
 
@@ -192,17 +192,46 @@ datos = {
     "tags": {"urgente", "dolar"},
     "saldo": Decimal("10.25"),
     "factura": Factura(7, 99.5),
+    "conjunto": {10, 2, 3, 4.5, 23.25, -15},
 }
 
-print(json.dumps(datos, default=a_json))
+print(json.dumps(datos, default=a_json, indent=4))
 ```
+
+Salida:
+```json
+{
+    "cliente": "Acero SRL",
+    "alta": "2024-03-15",
+    "tags": [
+        "dolar",
+        "urgente"
+    ],
+    "saldo": "10.25",
+    "factura": {
+        "numero": 7,
+        "monto": 99.5
+    }
+}
+```
+
 
 `isoformat()` no es un detalle: es el método que produce el formato de fecha que el estándar ISO 8601 ordena, que es el que JSON y casi todo el resto del mundo usan. Si en vez de `isoformat()` usaras `str(objeto)`, en este caso te daría el mismo resultado, pero no siempre: `str(date(2024, 3, 5))` da `"2024-03-05"` y `str(date(2024, 3, 15))` da `"2024-03-15"`, pero para algunos formatos las reglas se rompen. `isoformat()` no se rompe nunca, porque su único trabajo es ese.
 
 Y hay un atajo que parece tempting y es un error. `json` acepta `default=str`, que convierte **todo** lo desconocido a texto:
 
 ```python
-print(json.dumps(datos, default=str))
+print(json.dumps(datos, default=str, indent=4))
+```
+
+```
+{
+    "cliente": "Acero SRL",
+    "alta": "2024-03-15",
+    "tags": "{'urgente', 'dolar'}",
+    "saldo": "10.25",
+    "factura": "<__main__.Factura object at 0x00000239978D1400>"
+}
 ```
 
 No tira error, sale algo, y el programa sigue. Pero mirá lo que pasó con el `set`: se convirtió en una cadena con las llaves y las comillas del `repr` de Python adentro, algo como `"{'urgente', 'dolar'}"` — y el orden de esas dos palabras cambia de una ejecución a la otra, porque un `set` no tiene orden. Del otro lado del viaje vas a tener un `str` con unos `{` de adorno, no una lista. El tipo **parece** resuelto y en realidad se rompió en silencio. `default=str` es la manera más eficiente de convertir un error visible en un bug invisible.
@@ -232,10 +261,21 @@ original = {"lista": [1, 2, 3], "nombre": "Acero SRL"}
 texto = json.dumps(original)
 vuelta = json.loads(texto)
 
+print(original)
+print(vuelta)
+
 print(vuelta == original)
 print(vuelta is original)
 print(vuelta["lista"] is original["lista"])
 print(vuelta["lista"] == original["lista"])
+```
+```
+{'lista': [1, 2, 3], 'nombre': 'Acero SRL'}
+{'lista': [1, 2, 3], 'nombre': 'Acero SRL'}
+True
+False
+False
+True
 ```
 
 Leé los cuatro resultados con calma, porque la combinación es la que importa: `vuelta == original` es `True` (el contenido se conservó) y `vuelta is original` es `False` (pero son dos objetos distintos). Y algo que sorprende más: **la lista interior tampoco se comparte**. No es que el `dict` de afuera sea nuevo y el de adentro el mismo; los dos son nuevos. Lo mismo pasa con `pickle`: cada `loads` construye el objeto entero de nuevo.
@@ -247,8 +287,14 @@ Ahora, la trampa silenciosa. Mirá qué le pasa a una `tuple` en el viaje:
 ```python
 print(json.dumps((1, 2, 3)))
 print(json.loads(json.dumps((1, 2, 3))))
-print(type(json.loads(json.dumps((1, 2, 3))).__class__))
+print(type(json.loads(json.dumps((1, 2, 3)))))
 ```
+```
+[1, 2, 3]
+[1, 2, 3]
+<class 'list'>
+```
+
 
 Y el `set`, en cambio:
 
@@ -258,6 +304,9 @@ try:
 except TypeError as e:
     print(type(e).__name__, "|", e)
 ```
+```
+TypeError | Object of type set is not JSON serializable
+```
 
 La `tuple` se convirtió en `list`, **sin avisar**. Nadie te dio un error, no hubo un warning, y sin embargo un tipo se perdió en el viaje. El `set` en cambio falla con un `TypeError` claro. Es al revés de lo que uno esperaría: el tipo que "perdía algo" es el que pasa desapercibido.
 
@@ -266,7 +315,6 @@ Y sí: hay un lugar donde ese comportamiento vuelve a morder. El `json` también
 > **Buenas prácticas:** si un `tuple` es parte de tu contrato de datos y te importa que vuelva a ser `tuple`, no lo mandes a JSON como `tuple`. Mandalo como `list` a propósito y convertilo vos al leer, con una línea: `tuple(datos["ubicacion"])`. Convertir a mano un solo tipo es barato; detectar después, en tres meses, que un campo público cambió de `list` a `tuple` en un cliente, es caro. Y si el tipo **no** lo vas a necesitar del otro lado, ni lo mires: la pérdida de la `tuple` a `list` no es un error, es un detalle de implementación de `json` que a tu programa no le afecta.
 
 Ese `str` de la sección 4 era otro caso del mismo fenómeno, y el `datetime` es el ejemplo grande: parece un `str` y es otra cosa. Después de esta sección ya tenés las dos caras del mismo problema: `json` es **fiel** cuando los tipos son los suyos, y **mentiroso** cuando tiene que adivinar. Saber cuándo estás en cada una de las dos situaciones es la habilidad que separa a quien usa `json` de quien pelea con `json`.
-
 
 ---
 
@@ -288,6 +336,19 @@ config = {
 
 print(json.dumps(config, indent=2))
 ```
+```
+{
+  "servidor": {
+    "host": "localhost",
+    "puerto": 8080,
+    "tls": {
+      "activo": true,
+      "certificado": "/etc/ssl/cert.pem"
+    }
+  },
+  "reintentos": 3
+}
+```
 
 Es perfectamente legible, si sabés leer JSON. El problema es que cada nivel de anidamiento cuesta dos líneas —una de apertura, una de cierre— y cada clave está entre comillas. Para un archivo de diez claves está perfecto. Para uno de doscientas, o para un archivo que alguien edita a mano una vez por mes, se vuelve un muro de ruido donde un error de tipeo en una llave es casi imposible de ver.
 
@@ -297,6 +358,15 @@ YAML es exactamente la misma información sin ese ruido:
 import yaml
 
 print(yaml.dump(config, allow_unicode=True, sort_keys=False))
+```
+```
+servidor:
+  host: localhost
+  puerto: 8080
+  tls:
+    activo: true
+    certificado: /etc/ssl/cert.pem
+reintentos: 3
 ```
 
 Menos de la mitad de líneas, sin comillas, y la estructura del `dict` se lee directo. Eso es todo lo que YAML es, en el fondo: **JSON con un formato más barato de leer y de escribir**. No es un lenguaje de programación, no agrega lógica, no calcula. Su única promesa es la misma que la de los archivos `.ini` que ya usaste sin saber que existían: *que un humano pueda editar el archivo sin romperlo*.
